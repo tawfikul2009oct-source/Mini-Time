@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>মিনি টাইম</title>
+
+  <!-- PWA সেটআপ -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#667eea" />
+  <meta name="description" content="মিনি টাইম - ছোট্ট, সহজ আর মজার সময় ও ক্যালকুলেটর অ্যাপ" />
+
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --bg: linear-gradient(135deg, #667eea, #764ba2);
+      --card: rgba(255,255,255,0.15);
+      --text: #ffffff;
+      --input-bg: rgba(255,255,255,0.92);
+      --input-text: #222;
+      --result-bg: rgba(0,0,0,0.45);
+    }
+    body.dark {
+      --bg: linear-gradient(135deg, #1e3c72, #2a5298);
+      --card: rgba(30,30,50,0.75);
+      --text: #e0e0ff;
+      --input-bg: rgba(50,50,70,0.92);
+      --input-text: #e0e0ff;
+      --result-bg: rgba(20,20,40,0.65);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Noto Sans Bengali', sans-serif;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      transition: all 0.4s ease;
+    }
+    .page { display:none; padding:16px; min-height:100vh; }
+    .page.active { display:block; }
+
+    header {
+      text-align:center;
+      padding:30px 15px 20px;
+      background: linear-gradient(90deg, #ff6b6b, #ff8e53);
+      border-bottom-left-radius:32px;
+      border-bottom-right-radius:32px;
+      box-shadow:0 12px 30px rgba(0,0,0,0.35);
+    }
+
+    .logo {
+      width:110px;
+      height:110px;
+      border-radius:50%;
+      border:6px solid white;
+      object-fit:cover;
+      margin-bottom:14px;
+      box-shadow:0 6px 18px rgba(0,0,0,0.4);
+    }
+
+    h1 { font-size:2.6rem; margin-bottom:6px; }
+    .subtitle { font-size:1.2rem; opacity:0.92; }
+
+    .back-btn {
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      color:white;
+      font-weight:600;
+      text-decoration:none;
+      margin:16px 0 24px;
+      padding:10px 18px;
+      background:rgba(255,255,255,0.22);
+      border-radius:50px;
+      backdrop-filter:blur(8px);
+      transition:all 0.3s;
+    }
+    .back-btn:hover {
+      background:rgba(255,255,255,0.38);
+      transform:translateX(-6px);
+    }
+
+    .card {
+      background:var(--card);
+      backdrop-filter:blur(12px);
+      border-radius:22px;
+      padding:24px 20px;
+      margin:22px 0;
+      border:1px solid rgba(255,255,255,0.28);
+      box-shadow:0 10px 35px rgba(0,0,0,0.28);
+    }
+
+    h2 { font-size:1.65rem; margin-bottom:16px; text-align:center; }
+
+    input[type="text"],
+    input[type="number"] {
+      width:100%;
+      padding:14px 16px;
+      font-size:1.35rem;
+      border:none;
+      border-radius:14px;
+      background:var(--input-bg);
+      color:var(--input-text);
+      margin:12px 0;
+      text-align:center;
+      font-family:monospace;
+    }
+
+    input:focus {
+      outline:none;
+      box-shadow:0 0 0 4px rgba(255,255,255,0.45);
+    }
+
+    .time-inputs {
+      display:flex;
+      gap:14px;
+      margin-bottom:16px;
+    }
+    .time-inputs input { flex:1; }
+
+    button, .home-btn {
+      width:100%;
+      padding:16px;
+      font-size:1.3rem;
+      font-weight:600;
+      color:white;
+      border:none;
+      border-radius:16px;
+      margin:12px 0;
+      cursor:pointer;
+      transition:all 0.3s;
+      box-shadow:0 6px 18px rgba(0,0,0,0.25);
+    }
+
+    .btn-primary   { background:linear-gradient(45deg, #ff6b6b, #ff8e53); }
+    .btn-secondary { background:linear-gradient(45deg, #4facfe, #00f2fe); }
+    .btn-about     { background:linear-gradient(45deg, #9b59b6, #8e44ad); }
+
+    button:hover {
+      transform:translateY(-3px);
+      box-shadow:0 12px 28px rgba(0,0,0,0.35);
+    }
+
+    .calc-grid {
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:12px;
+    }
+
+    .calc-btn {
+      padding:18px;
+      font-size:1.45rem;
+      border-radius:16px;
+      border:none;
+      cursor:pointer;
+      transition:all 0.2s;
+    }
+
+    .num  { background:rgba(255,255,255,0.9); color:#222; }
+    .op   { background:#4e54c8; color:white; }
+    .clear { background:#f4a261; color:white; }
+    .equal { background:linear-gradient(45deg, #f093fb, #f5576c); grid-column:span 2; }
+
+    .result-box {
+      background:var(--result-bg);
+      color:white;
+      padding:18px;
+      border-radius:14px;
+      font-size:1.4rem;
+      min-height:70px;
+      text-align:center;
+      margin-top:20px;
+      backdrop-filter:blur(8px);
+    }
+
+    .home-grid {
+      display:flex;
+      flex-direction:column;
+      gap:20px;
+      margin-top:40px;
+    }
+
+    .quote-home {
+      font-style:italic;
+      color:#ffd700;
+      font-size:1.18rem;
+      line-height:1.6;
+      padding:0 12px;
+    }
+
+    .contact-links {
+      margin:30px 0;
+      text-align:center;
+    }
+    .contact-links a {
+      display:inline-block;
+      margin:12px 18px;
+      color:#fff;
+      font-size:1.15rem;
+      text-decoration:none;
+      padding:10px 24px;
+      border-radius:40px;
+      background:rgba(255,255,255,0.22);
+      transition:all 0.3s;
+    }
+    .contact-links a:hover {
+      background:rgba(255,255,255,0.4);
+      transform:translateY(-3px);
+    }
+
+    .sponsor-section h3 {
+      text-align:center;
+      margin:35px 0 20px;
+      opacity:0.92;
+      font-size:1.4rem;
+    }
+
+    .sponsor-logos {
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:center;
+      gap:24px;
+      margin-top:20px;
+    }
+    .sponsor-logos img {
+      max-width:130px;
+      height:auto;
+      border-radius:12px;
+      box-shadow:0 5px 15px rgba(0,0,0,0.35);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- হোম -->
+  <div id="home" class="page active">
+    <header>
+      <img src="/logo.jpg" alt="মিনি টাইম লোগো" class="logo">
+      <h1>মিনি টাইম</h1>
+      <div class="subtitle">ছোট্ট কিন্তু দারুণ মজার!</div>
+    </header>
+
+    <div style="margin:24px 0; text-align:center;">
+      <button onclick="toggleTheme()" style="background:rgba(255,255,255,0.25); border:none; color:white; padding:12px 22px; border-radius:40px; cursor:pointer; font-size:1.1rem;">
+        ডার্ক / লাইট
+      </button>
+    </div>
+
+    <div class="card" style="text-align:center; padding:28px 18px;">
+      <h3 style="margin-bottom:16px; opacity:0.92;">আজকের ছোট্ট অনুপ্রেরণা</h3>
+      <div id="homeQuote" class="quote-home">
+        লোড হচ্ছে...
+      </div>
+    </div>
+
+    <div class="home-grid">
+      <button class="home-btn btn-primary" onclick="showPage('time')">সময় হিসাব করি</button>
+      <button class="home-btn btn-secondary" onclick="showPage('calc')">ক্যালকুলেটর</button>
+      <button class="home-btn btn-about" onclick="showPage('about')">আমাদের সম্পর্কে</button>
+    </div>
+  </div>
+
+  <!-- সময় হিসাব -->
+  <div id="time" class="page">
+    <a href="#" class="back-btn" onclick="showPage('home')">← হোমে ফিরে যাই</a>
+
+    <div class="card">
+      <h2>দুই সময়ের ব্যবধান</h2>
+      <div class="time-inputs">
+        <input type="text" id="startTime" placeholder="07:10" maxlength="5" />
+        <input type="text" id="endTime" placeholder="08:45" maxlength="5" />
+      </div>
+      <p style="text-align:center; font-size:0.98rem; opacity:0.85;">HH:MM</p>
+      <button class="btn-primary" onclick="calculateDifference()">হিসাব করো</button>
+      <div class="result-box" id="diffResult">ফলাফল এখানে আসবে...</div>
+    </div>
+
+    <div class="card">
+      <h2>মিনিট থেকে ঘণ্টা</h2>
+      <input type="number" id="minutes" placeholder="১৪৫" min="0" />
+      <button class="btn-secondary" onclick="convertMinutes()">রূপান্তর করো</button>
+      <div class="result-box" id="convertResult">ফলাফল এখানে আসবে...</div>
+    </div>
+  </div>
+
+  <!-- ক্যালকুলেটর -->
+  <div id="calc" class="page">
+    <a href="#" class="back-btn" onclick="showPage('home')">← হোমে ফিরে যাই</a>
+
+    <div class="card">
+      <h2>ক্যালকুলেটর</h2>
+      <input type="text" id="display" readonly value="0" style="font-size:2.4rem; text-align:right; padding:16px; margin-bottom:16px;">
+
+      <div class="calc-grid">
+        <button class="calc-btn clear" onclick="clearDisplay()">C</button>
+        <button class="calc-btn op" onclick="appendToDisplay('/')">/</button>
+        <button class="calc-btn op" onclick="appendToDisplay('*')">×</button>
+        <button class="calc-btn op" onclick="appendToDisplay('-')">-</button>
+        <button class="calc-btn num" onclick="appendToDisplay('7')">7</button>
+        <button class="calc-btn num" onclick="appendToDisplay('8')">8</button>
+        <button class="calc-btn num" onclick="appendToDisplay('9')">9</button>
+        <button class="calc-btn op" onclick="appendToDisplay('+')">+</button>
+        <button class="calc-btn num" onclick="appendToDisplay('4')">4</button>
+        <button class="calc-btn num" onclick="appendToDisplay('5')">5</button>
+        <button class="calc-btn num" onclick="appendToDisplay('6')">6</button>
+        <button class="calc-btn num" onclick="appendToDisplay('1')">1</button>
+        <button class="calc-btn num" onclick="appendToDisplay('2')">2</button>
+        <button class="calc-btn num" onclick="appendToDisplay('3')">3</button>
+        <button class="calc-btn equal" onclick="calculate()">=</button>
+        <button class="calc-btn num" onclick="appendToDisplay('0')">0</button>
+        <button class="calc-btn num" onclick="appendToDisplay('.')">.</button>
+        <button class="calc-btn clear" onclick="deleteLast()">DEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- আমাদের সম্পর্কে -->
+  <div id="about" class="page">
+    <a href="#" class="back-btn" onclick="showPage('home')">← হোমে ফিরে যাই</a>
+
+    <div class="card">
+      <h2>আমাদের সম্পর্কে</h2>
+      <div style="text-align:center; line-height:1.7;">
+        <p>মিনি টাইম হলো একটা ছোট্ট, সহজ আর মজার অ্যাপ।</p>
+        <p>সময়ের হিসাব আর ছোটখাটো গণনা খুব সহজে করতে পারবে।</p>
+      </div>
+
+      <div class="contact-links">
+        <a href="mailto:tawfikul2009oct@gmail.com">ইমেইল করুন</a>
+        <a href="https://www.facebook.com/tawfik9787" target="_blank">ফেসবুক</a>
+      </div>
+
+      <div class="sponsor-section">
+        <h3>স্পনসর</h3>
+        <div class="sponsor-logos">
+          <!-- এখানে স্পনসর লোগো যোগ করো -->
+          <img src="sponsor.png" alt="স্পনসর ১">
+          <img src="" alt="স্পনসর ২">
+        </div>
+      </div>
+
+      <p style="text-align:center; margin-top:40px; opacity:0.85;">
+        © ২০২৬ মিনি টাইম  ❤️
+      </p>
+    </div>
+  </div>
+
+  <script>
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('dark');
+    }
+
+    const quotes = [
+      "ছোট ছোট পদক্ষেপেই বড় স্বপ্ন পূরণ হয়।",
+      "আজকের একটু চেষ্টা কালকের হাসি।",
+      "তুমি পারবে, শুধু শুরু করো।",
+      "সময় খুব দামি — তাকে ভালোবাসো।",
+      "ছোট্ট হাসিতেই দিনটা সুন্দর হয়ে যায়।",
+      "নিজেকে বিশ্বাস করো, সব ঠিক হয়ে যাবে।",
+      "প্রতিদিন একটু ভালো হও।",
+      "স্বপ্ন দেখতে কখনো দেরি হয় না।",
+      "তুমি যেমন, তেমনই সুন্দর।",
+      "ছোট্ট মিনিটগুলোই বড় সাফল্য আনে। 💛"
+    ];
+
+    function showHomeQuote() {
+      const random = quotes[Math.floor(Math.random() * quotes.length)];
+      document.getElementById('homeQuote').textContent = random;
+    }
+
+    function calculateDifference() {
+      const start = document.getElementById('startTime').value.trim();
+      const end = document.getElementById('endTime').value.trim();
+
+      if (!start || !end || !start.includes(':') || !end.includes(':')) {
+        document.getElementById('diffResult').textContent = "সঠিকভাবে সময় দাও (HH:MM)";
+        return;
+      }
+
+      const [h1, m1] = start.split(':').map(Number);
+      const [h2, m2] = end.split(':').map(Number);
+
+      if (isNaN(h1) || isNaN(m1) || isNaN(h2) || isNaN(m2) ||
+          h1 < 0 || h1 > 23 || m1 < 0 || m1 > 59 ||
+          h2 < 0 || h2 > 23 || m2 < 0 || m2 > 59) {
+        document.getElementById('diffResult').textContent = "ভুল সময় দিয়েছো!";
+        return;
+      }
+
+      let s = h1 * 60 + m1;
+      let e = h2 * 60 + m2;
+      let diff = e - s;
+      if (diff < 0) diff += 1440;
+
+      const h = Math.floor(diff / 60);
+      const m = diff % 60;
+
+      let txt = "";
+      if (h) txt += h + " ঘণ্টা ";
+      if (m) txt += m + " মিনিট";
+      txt = txt.trim() || "০ মিনিট";
+
+      document.getElementById('diffResult').textContent = txt;
+    }
+
+    function convertMinutes() {
+      const mins = parseInt(document.getElementById('minutes').value);
+      if (isNaN(mins) || mins < 0) {
+        document.getElementById('convertResult').textContent = "সঠিক সংখ্যা দাও";
+        return;
+      }
+
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+
+      let txt = "";
+      if (h) txt += h + " ঘণ্টা ";
+      if (m) txt += m + " মিনিট";
+      txt = txt.trim() || "০ মিনিট";
+
+      document.getElementById('convertResult').textContent = txt;
+    }
+
+    let display = document.getElementById('display');
+
+    function appendToDisplay(val) {
+      if (display.value === '0' && val !== '.') display.value = val;
+      else display.value += val;
+    }
+
+    function clearDisplay() { display.value = '0'; }
+
+    function deleteLast() {
+      display.value = display.value.length > 1 ? display.value.slice(0, -1) : '0';
+    }
+
+    function calculate() {
+      try {
+        let res = eval(display.value);
+        display.value = isFinite(res) ? res : 'ভুল';
+      } catch {
+        display.value = 'ভুল হয়েছে!';
+      }
+    }
+
+    window.onload = () => {
+      showHomeQuote();
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js')
+          .then(() => console.log('মিনি টাইম সার্ভিস ওয়ার্কার চালু'))
+          .catch(err => console.log('সার্ভিস ওয়ার্কার ত্রুটি:', err));
+      }
+    };
+  </script>
+</body>
+</html>
